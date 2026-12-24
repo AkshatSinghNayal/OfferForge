@@ -46,7 +46,7 @@ export const NAV_ITEMS = [
     group: 'Preparation',
   },
   { to: '/dsa', icon: Code2, label: 'Practice', group: 'Preparation' },
-  { to: '/resumes', icon: FileText, label: 'Resumes', group: 'Preparation' },
+  { to: '/resumes', icon: FileText, label: 'Resume studio', group: 'Preparation' },
   {
     to: '/resources',
     icon: BookOpen,
@@ -55,7 +55,7 @@ export const NAV_ITEMS = [
   },
   { to: '/notes', icon: StickyNote, label: 'Notes', group: 'Preparation' },
   { to: '/calendar', icon: Calendar, label: 'Calendar', group: 'Workspace' },
-  { to: '/analytics', icon: BarChart2, label: 'Analytics', group: 'Insights' },
+  { to: '/analytics', icon: BarChart2, label: 'Progress', group: 'Insights' },
   { to: '/settings', icon: Settings, label: 'Settings', group: 'Account' },
 ]
 

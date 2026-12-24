@@ -1,3 +1,6 @@
+import { PageHeader } from '@/components/workspace/PageHeader'
+import { ModuleGuide } from '@/components/workspace/ModuleGuide'
+import { LoadError } from '@/components/workspace/LoadError'
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
@@ -33,6 +36,7 @@ type NoteForm = z.infer<typeof schema>
 
 export default function NotesPage() {
   const qc = useQueryClient()
+  const [search, setSearch] = useState('')
   const [typeFilter, setTypeFilter] = useState<string>('all')
   const [addOpen, setAddOpen] = useState(false)
   const [editTarget, setEditTarget] = useState<NotePublic | null>(null)
@@ -41,10 +45,12 @@ export default function NotesPage() {
   const [previewMode, setPreviewMode] = useState(false)
 
   const params = typeFilter === 'all' ? { limit: 100 } : { type: typeFilter, limit: 100 }
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['notes', typeFilter],
     queryFn: () => notesApi.list(params),
   })
+
+  const visibleItems = (data?.items ?? []).filter(item => `${item.title} ${item.content}`.toLowerCase().includes(search.trim().toLowerCase()))
 
   const form = useForm<NoteForm>({ resolver: zodResolver(schema) })
   const contentValue = form.watch('content')
@@ -88,31 +94,25 @@ export default function NotesPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold text-[var(--text-primary)]">Notes</h1>
-          <p className="text-sm text-[var(--text-muted)] mt-0.5">{data?.total ?? 0} notes</p>
-        </div>
-        <Button size="sm" onClick={() => { setAddOpen(true); form.reset(); setPreviewMode(false) }}>
-          <Plus className="h-4 w-4 mr-1" /> New Note
-        </Button>
-      </div>
+      <PageHeader title="Notes" description="Keep interview takeaways, concepts, and revision plans together." action={<Button size="sm" onClick={() => { setAddOpen(true); form.reset(); setPreviewMode(false) }}><Plus size={16}/>New note</Button>} />
+      <ModuleGuide steps={[{"title": "Capture a takeaway", "detail": "Write an approach, interview reflection, or revision plan."}, {"title": "Give it a type", "detail": "Categorize notes so they stay easy to find."}, {"title": "Review and refine", "detail": "Use Markdown preview and edit as your understanding improves."}]} />
 
       {/* Type filter tabs */}
+      <div className="module-search"><Input aria-label="Search loaded notes" placeholder="Search loaded notes…" value={search} onChange={e=>setSearch(e.target.value)} /><span>{visibleItems.length} shown{data && data.total > data.items.length ? ` of ${data.total} · most recent ${data.items.length} loaded` : ''}</span></div>
       <Tabs value={typeFilter} onValueChange={setTypeFilter}>
         <TabsList className="h-8">
           <TabsTrigger value="all" className="text-xs px-3">All</TabsTrigger>
           {NOTE_TYPES.map(t => (
-            <TabsTrigger key={t} value={t} className="text-xs px-3 hidden sm:flex">{t}</TabsTrigger>
+            <TabsTrigger key={t} value={t} className="text-xs px-3">{t}</TabsTrigger>
           ))}
         </TabsList>
       </Tabs>
 
-      {isLoading ? (
+      {isError ? <LoadError name="notes" retry={() => void refetch()} /> : isLoading ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-32 rounded-xl" />)}
         </div>
-      ) : data?.items.length === 0 ? (
+      ) : (search.trim() || typeFilter !== 'all') && visibleItems.length === 0 ? <EmptyState title="No matching notes" description="Try another search or clear the category filter." actionLabel="Clear filters" onAction={()=>{setSearch('');setTypeFilter('all')}} /> : data?.items.length === 0 ? (
         <EmptyState
           icon={<StickyNote className="h-12 w-12" />}
           title="No notes yet"
@@ -122,7 +122,7 @@ export default function NotesPage() {
         />
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          {data?.items.map(note => (
+          {visibleItems.map(note => (
             <Card key={note.id} className="group cursor-pointer" onClick={() => setViewTarget(note)}>
               <CardContent className="pt-3 pb-3">
                 <div className="flex items-start justify-between gap-2 mb-1.5">

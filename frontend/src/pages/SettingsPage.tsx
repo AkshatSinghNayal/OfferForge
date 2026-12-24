@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/workspace/PageHeader'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Sun, Moon, Check, LogOut, ShieldCheck } from 'lucide-react'
@@ -26,15 +27,7 @@ export default function SettingsPage() {
   }
   return (
     <div className="workspace-page max-w-3xl">
-      <header className="page-heading">
-        <div>
-          <p className="eyebrow">MAKE YOURSELF AT HOME</p>
-          <h1>
-            Settings<span className="heading-dot">.</span>
-          </h1>
-          <p>A workspace that feels like yours.</p>
-        </div>
-      </header>
+      <PageHeader title="Settings" description="Manage your profile, appearance, and account." />
       <section className="workspace-panel">
         <div className="section-heading">
           <div>
@@ -89,7 +82,7 @@ export default function SettingsPage() {
         <div className="section-heading">
           <div>
             <p className="eyebrow">APPEARANCE</p>
-            <h2>Choose your atmosphere</h2>
+            <h2>Appearance</h2>
           </div>
         </div>
         <div className="grid grid-cols-2 gap-4 px-6 pb-6">

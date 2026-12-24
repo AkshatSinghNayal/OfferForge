@@ -50,7 +50,7 @@ export function AppLayout() {
   }, [])
 
   return (
-    <div className="flex min-h-screen" style={{ background: 'var(--bg)' }}>
+    <div className="product-shell flex min-h-screen" style={{ background: 'var(--bg)' }}>
       {/* Desktop sidebar */}
       <div className="hidden md:block">
         <Sidebar collapsed={collapsed} onCollapse={setCollapsed} />
@@ -63,7 +63,7 @@ export function AppLayout() {
         />
 
         <main className="flex-1 mt-14 overflow-y-auto overflow-x-hidden pb-16 md:pb-0">
-          <div className="mobile-page-content max-w-7xl mx-auto px-4 sm:px-7 lg:px-9 py-7 lg:py-9 animate-fade-in">
+          <div className="mobile-page-content max-w-7xl mx-auto px-4 sm:px-7 lg:px-9 py-7 lg:py-9">
             <Outlet />
           </div>
         </main>

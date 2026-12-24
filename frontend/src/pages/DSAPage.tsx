@@ -1,3 +1,7 @@
+import { usePracticeQuickUpdate } from '@/hooks/usePracticeQuickUpdate'
+import { PageHeader } from '@/components/workspace/PageHeader'
+import { ModuleGuide } from '@/components/workspace/ModuleGuide'
+import { LoadError } from '@/components/workspace/LoadError'
 import { useState, useEffect } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
@@ -54,6 +58,7 @@ const STATUS_VARIANT: Record<string, 'success' | 'warning' | 'secondary' | 'dest
 export default function DSAPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const qc = useQueryClient()
+  const quickUpdate = usePracticeQuickUpdate()
 
   // Filters from URL
   const platform = searchParams.get('platform') ?? ''
@@ -89,7 +94,7 @@ export default function DSAPage() {
     topic: topic || undefined,
     limit: 100,
   }
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['dsa-problems', params],
     queryFn: () => dsaApi.listProblems(params),
   })
@@ -160,20 +165,6 @@ export default function DSAPage() {
     onError: () => toast.error('Failed to delete problem'),
   })
 
-  const toggleStatus = (id: string, current: DSAStatus) => {
-    const next: DSAStatus = current === 'Solved' ? 'Not Started' : 'Solved'
-    dsaApi.updateProblem(id, { status: next }).then(() => {
-      qc.invalidateQueries({ queryKey: ['dsa-problems'] })
-      qc.invalidateQueries({ queryKey: ['dsa-stats'] })
-    })
-  }
-
-  const toggleRevision = (id: string, current: string) => {
-    const next = current === 'None' ? 'Due' : current === 'Due' ? 'Done' : 'None'
-    dsaApi.updateProblem(id, { revision_status: next as 'None' | 'Due' | 'Done' }).then(() => {
-      qc.invalidateQueries({ queryKey: ['dsa-problems'] })
-    })
-  }
 
   const ProblemFormDialog = ({ open, onClose, title }: { open: boolean; onClose: () => void; title: string }) => (
     <Dialog open={open} onOpenChange={v => { if (!v) onClose() }}>
@@ -244,17 +235,8 @@ export default function DSAPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold text-[var(--text-primary)]">DSA Tracker</h1>
-          <p className="text-sm text-[var(--text-muted)] mt-0.5">
-            {stats?.overall_solved ?? 0} / {stats?.overall_total ?? 0} solved
-          </p>
-        </div>
-        <Button size="sm" onClick={() => { setEditTarget(null); setAddOpen(true) }}>
-          <Plus className="h-4 w-4 mr-1" /> Add Problem
-        </Button>
-      </div>
+      <PageHeader title="Practice" description="Solve, revisit, and keep track of what you’ve learned." action={<Button size="sm" onClick={() => { setEditTarget(null); setAddOpen(true) }}><Plus size={16}/>Add problem</Button>} />
+      <ModuleGuide steps={[{"title": "Save a problem", "detail": "Add its original link, topic, difficulty, and your approach."}, {"title": "Track your work", "detail": "Mark a solution complete or flag it for revision."}, {"title": "Review weak topics", "detail": "Use topic completion and filters to choose your next session."}]} />
 
       {/* Topic progress bars */}
       {stats && stats.topic_wise.length > 0 && (
@@ -290,7 +272,8 @@ export default function DSAPage() {
         )}
       </div>
 
-      {/* Table — scrollable on mobile */}
+      {isError && <LoadError name="practice problems" retry={() => void refetch()} />}
+      {/* Responsive problem list */}
       <div className="overflow-x-auto rounded-xl border border-[var(--border)]">
         <table className="practice-table w-full text-sm">
           <thead>
@@ -331,12 +314,14 @@ export default function DSAPage() {
                     <Checkbox
                       aria-label={`Mark ${p.title} as ${p.status === 'Solved' ? 'unsolved' : 'solved'}`}
                       checked={p.status === 'Solved'}
-                      onCheckedChange={() => toggleStatus(p.id, p.status)}
+                      disabled={quickUpdate.saving.has(p.id)}
+                      onCheckedChange={() => void quickUpdate.update(p, 'status')}
                     />
                   </td>
                   <td className="p-3">
                     <div className="flex items-center gap-2">
                       <span className="text-[var(--text-primary)] font-medium truncate max-w-[200px]">{p.title}</span>
+                      {quickUpdate.saving.has(p.id) && <span role="status" className="text-[10px] text-[var(--text-muted)]">Saving…</span>}
                       <a
                         href={p.external_url}
                         target="_blank"
@@ -367,7 +352,8 @@ export default function DSAPage() {
                   </td>
                   <td className="p-3 hidden sm:table-cell">
                     <button
-                      onClick={() => toggleRevision(p.id, p.revision_status)}
+                      disabled={quickUpdate.saving.has(p.id)}
+                      onClick={() => void quickUpdate.update(p, 'revision_status')}
                       className={`text-xs px-2 py-0.5 rounded-lg border transition-colors ${
                         p.revision_status === 'Due'
                           ? 'border-[var(--warning)] text-[var(--warning)]'
@@ -386,6 +372,7 @@ export default function DSAPage() {
                         size="icon"
                         className="h-7 w-7"
                         onClick={() => { setEditTarget(p.id); }}
+                        disabled={quickUpdate.saving.has(p.id)}
                         aria-label="Edit"
                       >
                         <Edit2 className="h-3.5 w-3.5" />
@@ -395,6 +382,7 @@ export default function DSAPage() {
                         size="icon"
                         className="h-7 w-7 text-[var(--text-muted)] hover:text-[var(--danger)]"
                         onClick={() => setDeleteTarget(p.id)}
+                        disabled={quickUpdate.saving.has(p.id)}
                         aria-label="Delete"
                       >
                         <Trash2 className="h-3.5 w-3.5" />

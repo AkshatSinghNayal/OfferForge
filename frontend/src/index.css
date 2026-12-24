@@ -1,5 +1,6 @@
 @import url("https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,300..700;1,14..32,300..700&display=swap");
 @import "tailwindcss";
+@import "./styles/product.css";
 
 /* ─── Design Tokens via Tailwind v4 @theme ──────────────────────────────── */
 @theme {
@@ -1329,7 +1330,7 @@ select:focus-visible {
   .practice-table td:nth-child(7) { display: block; grid-column: 2; align-self: center; }
   .practice-table td:nth-child(7)::before { content: 'Revision: '; font-size: 10px; color: var(--text-muted); }
   .practice-table td:last-child { grid-column: 3; }
-  .practice-table td:last-child button { height: 36px; width: 36px; }
+  .practice-table td:not([colspan]):last-child button { height: 36px; width: 36px; }
   .practice-table td[colspan] { grid-column: 1 / -1; }
   .workspace-table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; padding: 16px; border-bottom: 1px solid var(--border); }
   .workspace-table tr:last-child { border-bottom: 0; }

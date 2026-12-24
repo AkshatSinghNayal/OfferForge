@@ -1,3 +1,4 @@
+import { PageHeader } from '@/components/workspace/PageHeader'
 import { ApplicationCard } from '@/components/workspace/ApplicationCard'
 import { useState, useEffect, useRef } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -166,19 +167,7 @@ export default function ApplicationsPage() {
 
   return (
     <div className="workspace-page">
-      <header className="page-heading">
-        <div>
-          <p className="eyebrow">YOUR NEXT CHAPTER</p>
-          <h1>
-            Applications<span className="heading-dot">.</span>
-          </h1>
-          <p>Every opportunity, with a clear next step.</p>
-        </div>
-        <Button onClick={() => begin(null)}>
-          <Plus />
-          Add application
-        </Button>
-      </header>
+      <PageHeader title="Applications" description="Track roles, next steps, and deadlines." action={<Button onClick={() => begin(null)}><Plus />Add application</Button>} />
       <div className="pipeline-summary">
         <span>
           <strong>{active}</strong> in progress

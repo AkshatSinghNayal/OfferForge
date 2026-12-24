@@ -1,3 +1,6 @@
+import { PageHeader } from '@/components/workspace/PageHeader'
+import { ModuleGuide } from '@/components/workspace/ModuleGuide'
+import { LoadError } from '@/components/workspace/LoadError'
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
@@ -33,14 +36,17 @@ type ResourceForm = z.infer<typeof schema>
 
 export default function ResourcesPage() {
   const qc = useQueryClient()
+  const [search, setSearch] = useState('')
   const [tab, setTab] = useState<string>('all')
   const [addOpen, setAddOpen] = useState(false)
 
   const params = tab === 'all' ? {} : { category: tab }
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['resources', tab],
     queryFn: () => resourcesApi.list({ ...params, limit: 100 }),
   })
+
+  const visibleItems = (data?.items ?? []).filter(item => `${item.title} ${(item.description ?? '')}`.toLowerCase().includes(search.trim().toLowerCase()))
 
   const { register, handleSubmit, setValue, watch, reset, formState: { errors } } = useForm<ResourceForm>({
     resolver: zodResolver(schema),
@@ -76,16 +82,10 @@ export default function ResourcesPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold text-[var(--text-primary)]">Resources</h1>
-          <p className="text-sm text-[var(--text-muted)] mt-0.5">{data?.total ?? 0} resources</p>
-        </div>
-        <Button size="sm" onClick={() => setAddOpen(true)}>
-          <Plus className="h-4 w-4 mr-1" /> Add Resource
-        </Button>
-      </div>
+      <PageHeader title="Resources" description="A focused library of links for your preparation." action={<Button size="sm" onClick={() => setAddOpen(true)}><Plus size={16}/>Add resource</Button>} />
+      <ModuleGuide steps={[{"title": "Save a useful link", "detail": "Keep an interview guide, practice sheet, or career page."}, {"title": "Organize by category", "detail": "Use categories to find the right material for your session."}, {"title": "Return when needed", "detail": "Open the original source directly from your library."}]} />
 
+      <div className="module-search"><Input aria-label="Search loaded resources" placeholder="Search loaded resources…" value={search} onChange={e=>setSearch(e.target.value)} /><span>{visibleItems.length} shown{data && data.total > data.items.length ? ` of ${data.total} · most recent ${data.items.length} loaded` : ''}</span></div>
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList className="h-8 flex-wrap">
           <TabsTrigger value="all" className="text-xs px-3">All</TabsTrigger>
@@ -95,11 +95,11 @@ export default function ResourcesPage() {
         </TabsList>
       </Tabs>
 
-      {isLoading ? (
+      {isError ? <LoadError name="resources" retry={() => void refetch()} /> : isLoading ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-28 rounded-xl" />)}
         </div>
-      ) : data?.items.length === 0 ? (
+      ) : (search.trim() || tab !== 'all') && visibleItems.length === 0 ? <EmptyState title="No matching resources" description="Try another search or clear the category filter." actionLabel="Clear filters" onAction={()=>{setSearch('');setTab('all')}} /> : data?.items.length === 0 ? (
         <EmptyState
           icon={<BookOpen className="h-12 w-12" />}
           title="No resources yet"
@@ -109,7 +109,7 @@ export default function ResourcesPage() {
         />
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          {data?.items.map(r => (
+          {visibleItems.map(r => (
             <Card key={r.id} className="group relative">
               <CardContent className="pt-3 pb-3">
                 <div className="flex items-start justify-between gap-2 mb-1">

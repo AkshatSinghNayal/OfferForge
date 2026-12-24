@@ -1,3 +1,6 @@
+import { PageHeader } from '@/components/workspace/PageHeader'
+import { ModuleGuide } from '@/components/workspace/ModuleGuide'
+import { LoadError } from '@/components/workspace/LoadError'
 /** Company preparation library; role tracking lives in Applications. */
 import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -59,7 +62,7 @@ export default function CompaniesPage() {
   const [addOpen, setAddOpen] = useState(false)
 
   // Tracked companies (user_company)
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['tracked-companies', cluster],
     queryFn: () =>
       companiesApi.listTracked({
@@ -120,17 +123,8 @@ export default function CompaniesPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold text-[var(--text-primary)]">Company library</h1>
-          <p className="text-sm text-[var(--text-muted)] mt-0.5">
-            {data?.total ?? 0} tracked
-          </p>
-        </div>
-        <Button size="sm" onClick={() => setAddOpen(true)}>
-          <Plus className="h-4 w-4 mr-1" /> Add Company
-        </Button>
-      </div>
+      <PageHeader title="Company library" description="Research your target companies and work through their checklists." action={<Button size="sm" onClick={() => setAddOpen(true)}><Plus size={16}/>Add company</Button>} />
+      <ModuleGuide steps={[{"title": "Choose a company", "detail": "Add a target company to your preparation library."}, {"title": "Prepare for the process", "detail": "Review topics and complete the company checklist."}, {"title": "Track specific roles", "detail": "Use Applications for role stages, deadlines, and next steps."}]} />
 
       {/* Cluster tabs */}
       <Tabs value={cluster} onValueChange={setCluster}>
@@ -144,7 +138,7 @@ export default function CompaniesPage() {
       </Tabs>
 
       {/* Grid */}
-      {isLoading ? (
+      {isError ? <LoadError name="company library" retry={() => void refetch()} /> : isLoading ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
           {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-44 rounded-xl" />)}
         </div>

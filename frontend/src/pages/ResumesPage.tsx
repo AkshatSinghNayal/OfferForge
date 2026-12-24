@@ -1,3 +1,7 @@
+import { ResumeWorkspace } from '@/components/resumes/ResumeWorkspace'
+import { PageHeader } from '@/components/workspace/PageHeader'
+import { ModuleGuide } from '@/components/workspace/ModuleGuide'
+import { LoadError } from '@/components/workspace/LoadError'
 /**
  * Resumes page.
  *
@@ -16,11 +20,8 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { toast } from 'sonner'
 import axios from 'axios'
-import { Upload, FileText, Star, Trash2, ExternalLink, Sparkles, History, Target } from 'lucide-react'
-import { Card, CardContent } from '@/components/ui/card'
+import { Upload, FileText, ExternalLink } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
-import { Progress } from '@/components/ui/progress'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -29,7 +30,6 @@ import { EmptyState } from '@/components/shared/EmptyState'
 import { JobMatchDialog } from '@/components/resumes/JobMatchDialog'
 import { JobMatchResultsDialog } from '@/components/resumes/JobMatchResultsDialog'
 import { resumesApi, type JobMatchAnalysis, type ResumePublic } from '@/api/resumes'
-import { format } from 'date-fns'
 
 const MAX_SIZE = 5 * 1024 * 1024 // 5MB
 
@@ -68,7 +68,7 @@ export default function ResumesPage() {
     }
   }
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['resumes'],
     queryFn: resumesApi.list,
   })
@@ -149,17 +149,10 @@ export default function ResumesPage() {
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold text-[var(--text-primary)]">Resumes</h1>
-          <p className="text-sm text-[var(--text-muted)] mt-0.5">{data?.items.length ?? 0} versions</p>
-        </div>
-        <Button size="sm" onClick={() => setUploadOpen(true)}>
-          <Upload className="h-4 w-4 mr-1" /> Upload Resume
-        </Button>
-      </div>
+      <PageHeader title="Resume studio" description="Keep your versions organized and tailor them to each role." action={<Button size="sm" onClick={() => setUploadOpen(true)}><Upload size={16}/>Upload resume</Button>} />
+      <ModuleGuide steps={[{"title": "Upload a version", "detail": "Add a PDF up to 5 MB and give it a clear label."}, {"title": "Compare with a role", "detail": "Paste a job description to see relevant strengths and missing evidence."}, {"title": "Make a preparation plan", "detail": "Turn analysis gaps into tasks and attach the resume to an application."}]} />
 
-      {isLoading ? (
+      {isError ? <LoadError name="resume studio" retry={() => void refetch()} /> : isLoading ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-40 rounded-xl" />)}
         </div>
@@ -172,108 +165,10 @@ export default function ResumesPage() {
           onAction={() => setUploadOpen(true)}
         />
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {data?.items.map(r => (
-            <Card key={r.id} className={r.is_active ? 'border-[var(--accent)]/40 shadow-sm' : ''}>
-              <CardContent className="p-4">
-                <div className="flex items-start justify-between mb-2 gap-2">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <FileText className="h-4 w-4 text-[var(--accent)] shrink-0" />
-                    <p className="text-sm font-semibold text-[var(--text-primary)] truncate" title={r.version_label}>
-                      {r.version_label}
-                    </p>
-                  </div>
-                  {r.is_active && (
-                    <Badge variant="success" className="text-[10px] shrink-0">Active</Badge>
-                  )}
-                </div>
-                <p className="text-xs text-[var(--text-muted)] mb-3">
-                  Uploaded {format(new Date(r.created_at), 'MMM d, yyyy')}
-                </p>
-
-                <div className="space-y-2 mb-3">
-                  <div>
-                    <div className="flex justify-between text-xs mb-1">
-                      <span className="text-[var(--text-muted)]">General readiness</span>
-                      <span className="font-semibold text-[var(--text-primary)]">{r.readiness_score.toFixed(0)}%</span>
-                    </div>
-                    <Progress value={r.readiness_score} className="h-1.5" />
-                  </div>
-
-                  {r.latest_match_score !== undefined && r.latest_match_score !== null && (
-                    <div className="p-2.5 rounded-lg bg-[var(--bg-tertiary)] border border-[var(--border)] text-xs flex items-center justify-between gap-2">
-                      <div className="min-w-0 flex items-center gap-1.5">
-                        <Target className="h-3.5 w-3.5 text-[var(--text-muted)] shrink-0" />
-                        <span className="text-[var(--text-muted)] truncate" title={r.latest_job_title || 'Recent Job'}>
-                          Last match: <strong className="text-[var(--text-primary)] font-medium">{r.latest_job_title || 'Recent Job'}</strong>
-                        </span>
-                      </div>
-                      <span className={`font-bold shrink-0 px-2 py-0.5 rounded text-[11px] ${
-                        r.latest_match_score >= 70
-                          ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
-                          : r.latest_match_score >= 50
-                          ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
-                          : 'bg-red-500/10 text-red-400 border border-red-500/20'
-                      }`}>
-                        {r.latest_match_score}%
-                      </span>
-                    </div>
-                  )}
-                </div>
-
-                <Button
-                  size="sm"
-                  className="w-full text-xs font-medium"
-                  onClick={() => setMatchResume(r)}
-                >
-                  <Sparkles className="h-3.5 w-3.5 mr-1" /> Match to a job
-                </Button>
-
-                <div className="flex items-center gap-1.5 mt-2 pt-2 border-t border-[var(--border)]">
-                  {!r.is_active && (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="flex-1 text-xs h-7"
-                      onClick={() => activateMutation.mutate(r.id)}
-                      disabled={activateMutation.isPending}
-                    >
-                      <Star className="h-3 w-3 mr-1" /> Set Active
-                    </Button>
-                  )}
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    className="flex-1 text-xs h-7"
-                    onClick={() => openPdf(r.id)}
-                    disabled={pdfLoading}
-                  >
-                    <FileText className="h-3 w-3 mr-1" /> {pdfLoading ? 'Loading…' : 'View PDF'}
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    className="flex-1 text-xs h-7"
-                    onClick={() => historyMutation.mutate(r.id)}
-                    disabled={historyMutation.isPending}
-                  >
-                    <History className="h-3 w-3 mr-1" /> Last match
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    className="h-7 w-7 p-0 text-[var(--text-muted)] hover:text-[var(--danger)] shrink-0"
-                    onClick={() => deleteMutation.mutate(r.id)}
-                    disabled={deleteMutation.isPending}
-                    aria-label="Delete resume"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+        <ResumeWorkspace items={data?.items ?? []} onPreview={openPdf} onAnalyze={setMatchResume}
+          onHistory={id => historyMutation.mutate(id)} onActivate={id => activateMutation.mutate(id)}
+          onDelete={id => deleteMutation.mutateAsync(id)} previewPending={pdfLoading}
+          historyPending={historyMutation.isPending} activatePending={activateMutation.isPending} deletePending={deleteMutation.isPending} />
       )}
 
       {/* PDF viewer dialog */}

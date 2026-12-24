@@ -1,3 +1,5 @@
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
+import { PageHeader } from '@/components/workspace/PageHeader'
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -130,23 +132,11 @@ export default function AnalyticsPage() {
   ) => (query.isPending || query.isError ? "—" : value);
   return (
     <div className="workspace-page analytics-page">
-      <header className="page-heading">
-        <div>
-          <p className="eyebrow">YOUR PROGRESS, IN PERSPECTIVE</p>
-          <h1>
-            See how far you’ve come<span className="heading-dot">.</span>
-          </h1>
-          <p>
-            Find your rhythm, spot the gaps, and make your next session count.
-          </p>
-        </div>
-        <Button variant="outline" asChild>
-          <Link to="/dsa">
-            Continue practicing <ArrowUpRight size={16} />
-          </Link>
-        </Button>
-      </header>
+      <PageHeader title="Progress" description="Review your preparation and decide what to work on next." action={<Button variant="outline" asChild><Link to="/dsa">Open practice <ArrowUpRight size={16}/></Link></Button>} />
 
+      <Tabs defaultValue="overview" className="progress-tabs">
+        <TabsList aria-label="Progress views"><TabsTrigger value="overview">Overview</TabsTrigger><TabsTrigger value="practice">Practice detail</TabsTrigger><TabsTrigger value="companies">Company preparation</TabsTrigger></TabsList>
+        <TabsContent value="overview" className="progress-tab-content">
       <div className="analytics-overview">
         <section className="workspace-panel analytics-score">
           <p className="eyebrow">PREPARATION SNAPSHOT · ALL TIME</p>
@@ -171,7 +161,7 @@ export default function AnalyticsPage() {
                 </div>
               </div>
               <div className="analytics-score-copy">
-                <h2>Small steps. Lasting progress.</h2>
+                <h2>Preparation score</h2>
                 <p>
                   Your tracked practice, resume readiness, and checklists in one
                   view. This is a preparation guide, not a hiring prediction.
@@ -185,7 +175,7 @@ export default function AnalyticsPage() {
         </section>
         <section className="analytics-focus">
           <Target size={22} />
-          <p className="eyebrow">WHERE TO FOCUS</p>
+          <p className="eyebrow">SUGGESTED FOCUS</p>
           <h2>
             {summary.isPending
               ? "Finding your next step…"
@@ -246,6 +236,95 @@ export default function AnalyticsPage() {
         ))}
       </div>
 
+      <div className="analytics-two-column">
+        <section
+          id="progress-breakdown"
+          className="workspace-panel analytics-section"
+        >
+          <div className="analytics-section-heading">
+            <div>
+              <p className="eyebrow">THE BIGGER PICTURE</p>
+              <h2>What makes up your progress</h2>
+              <p>Completion in each area, weighted into your overall score.</p>
+            </div>
+          </div>
+          <LoadState
+            pending={summary.isPending}
+            error={summary.isError}
+            retry={() => void summary.refetch()}
+          >
+            <div className="analytics-breakdown">
+              {components.map((item) => (
+                <Link key={item.label} to={item.to}>
+                  <div>
+                    <span>{item.label}</span>
+                    <strong>
+                      {Math.round(item.value)}% <ArrowUpRight size={14} />
+                    </strong>
+                  </div>
+                  <Meter label={item.label} value={item.value} />
+                  <p>
+                    {item.weight}% weight ·{" "}
+                    {((item.value * item.weight) / 100).toFixed(1)} points
+                    contributed
+                  </p>
+                </Link>
+              ))}
+            </div>
+          </LoadState>
+        </section>
+        <section className="workspace-panel analytics-section">
+          <div className="analytics-section-heading">
+            <div>
+              <p className="eyebrow">OPPORTUNITIES IN MOTION</p>
+              <h2>Your application pipeline</h2>
+              <p>Current stages across all saved roles.</p>
+            </div>
+            <Link to="/applications" aria-label="Open applications">
+              <ArrowUpRight size={18} />
+            </Link>
+          </div>
+          <LoadState
+            pending={applications.isPending}
+            error={applications.isError}
+            retry={() => void applications.refetch()}
+          >
+            {applications.data?.length ? (
+              <div className="analytics-stages">
+                {STAGES.map((stage) => {
+                  const count = applications.data.filter(
+                    (a) => a.stage === stage,
+                  ).length;
+                  return (
+                    <div key={stage}>
+                      <span>{stage}</span>
+                      <Meter
+                        label={`${stage} share of applications`}
+                        value={(count / applications.data.length) * 100}
+                      />
+                      <strong>{count}</strong>
+                    </div>
+                  );
+                })}
+                <p>
+                  Stage counts show where roles are now, not conversion rates.
+                </p>
+              </div>
+            ) : (
+              <div className="analytics-empty">
+                <BriefcaseBusiness size={24} />
+                <h3>Your pipeline starts with one role</h3>
+                <Link to="/applications?new=1">
+                  Add an application <ArrowUpRight size={14} />
+                </Link>
+              </div>
+            )}
+          </LoadState>
+        </section>
+      </div>
+
+        </TabsContent>
+        <TabsContent value="practice" className="progress-tab-content">
       <section className="workspace-panel analytics-section">
         <div className="analytics-section-heading">
           <div>
@@ -373,93 +452,6 @@ export default function AnalyticsPage() {
       </section>
 
       <div className="analytics-two-column">
-        <section
-          id="progress-breakdown"
-          className="workspace-panel analytics-section"
-        >
-          <div className="analytics-section-heading">
-            <div>
-              <p className="eyebrow">THE BIGGER PICTURE</p>
-              <h2>What makes up your progress</h2>
-              <p>Completion in each area, weighted into your overall score.</p>
-            </div>
-          </div>
-          <LoadState
-            pending={summary.isPending}
-            error={summary.isError}
-            retry={() => void summary.refetch()}
-          >
-            <div className="analytics-breakdown">
-              {components.map((item) => (
-                <Link key={item.label} to={item.to}>
-                  <div>
-                    <span>{item.label}</span>
-                    <strong>
-                      {Math.round(item.value)}% <ArrowUpRight size={14} />
-                    </strong>
-                  </div>
-                  <Meter label={item.label} value={item.value} />
-                  <p>
-                    {item.weight}% weight ·{" "}
-                    {((item.value * item.weight) / 100).toFixed(1)} points
-                    contributed
-                  </p>
-                </Link>
-              ))}
-            </div>
-          </LoadState>
-        </section>
-        <section className="workspace-panel analytics-section">
-          <div className="analytics-section-heading">
-            <div>
-              <p className="eyebrow">OPPORTUNITIES IN MOTION</p>
-              <h2>Your application pipeline</h2>
-              <p>Current stages across all saved roles.</p>
-            </div>
-            <Link to="/applications" aria-label="Open applications">
-              <ArrowUpRight size={18} />
-            </Link>
-          </div>
-          <LoadState
-            pending={applications.isPending}
-            error={applications.isError}
-            retry={() => void applications.refetch()}
-          >
-            {applications.data?.length ? (
-              <div className="analytics-stages">
-                {STAGES.map((stage) => {
-                  const count = applications.data.filter(
-                    (a) => a.stage === stage,
-                  ).length;
-                  return (
-                    <div key={stage}>
-                      <span>{stage}</span>
-                      <Meter
-                        label={`${stage} share of applications`}
-                        value={(count / applications.data.length) * 100}
-                      />
-                      <strong>{count}</strong>
-                    </div>
-                  );
-                })}
-                <p>
-                  Stage counts show where roles are now, not conversion rates.
-                </p>
-              </div>
-            ) : (
-              <div className="analytics-empty">
-                <BriefcaseBusiness size={24} />
-                <h3>Your pipeline starts with one role</h3>
-                <Link to="/applications?new=1">
-                  Add an application <ArrowUpRight size={14} />
-                </Link>
-              </div>
-            )}
-          </LoadState>
-        </section>
-      </div>
-
-      <div className="analytics-two-column">
         <section className="workspace-panel analytics-section">
           <div className="analytics-section-heading">
             <div>
@@ -571,6 +563,8 @@ export default function AnalyticsPage() {
           </LoadState>
         </section>
       </div>
+        </TabsContent>
+        <TabsContent value="companies" className="progress-tab-content">
       <section className="workspace-panel analytics-section">
         <div className="analytics-section-heading">
           <div>
@@ -621,6 +615,8 @@ export default function AnalyticsPage() {
           )}
         </LoadState>
       </section>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

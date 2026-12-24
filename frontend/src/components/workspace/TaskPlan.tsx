@@ -80,9 +80,8 @@ export function TaskPlan() {
     <section className="workspace-panel">
       <div className="section-heading">
         <div>
-          <p className="eyebrow">MAKE ROOM FOR PROGRESS</p>
           <h2>
-            Your preparation plan{' '}
+            Preparation plan{' '}
             <span className="count-pill">{pending.length}</span>
           </h2>
         </div>
@@ -107,7 +106,7 @@ export function TaskPlan() {
           <h3>
             {all.length
               ? 'You’re all caught up.'
-              : 'A little structure goes a long way.'}
+              : 'No tasks planned yet.'}
           </h3>
           <p>Add a task, or turn a resume-analysis gap into your next step.</p>
         </div>
